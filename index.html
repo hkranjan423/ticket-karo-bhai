@@ -66,6 +66,25 @@ footer{background:#172033;color:white;padding:30px 8%;text-align:center}
 </section>
 
 <section id="raise">
+  
+<section id="track">
+  <h2>🔎 Track Your Ticket</h2>
+  <p>Ticket banaya tha? Ab uska status bhi check karo! 😂</p>
+
+  <div class="panel" style="max-width:650px">
+    <form id="trackForm">
+      <label>Ticket ID *</label>
+      <input id="trackId" required placeholder="Example: TKB-AB12CD34">
+
+      <label>Registered Email *</label>
+      <input id="trackEmail" type="email" required placeholder="you@example.com">
+
+      <button class="btn" type="submit">Track Ticket →</button>
+      <div id="trackResult" role="status" aria-live="polite"></div>
+    </form>
+  </div>
+</section>
+
   <h2>🎟️ Raise a Support Ticket</h2>
   <p>Explain your problem. "Bhai kuch nahi chal raha" is not enough! 😂 Don't enter any original details, not even original name. Anyway database is private </p>
   <div class="panel">
@@ -185,6 +204,70 @@ document.getElementById("ticketForm").addEventListener("submit", async function(
     button.textContent = "Submit Ticket →";
   }
 });
+  
+document.getElementById("trackForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  if (!this.reportValidity()) return;
+
+  const button = this.querySelector('button[type="submit"]');
+  const result = document.getElementById("trackResult");
+
+  button.disabled = true;
+  button.textContent = "Checking...";
+  result.textContent = "Searching for your ticket...";
+
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+      body: JSON.stringify({
+        action: "track",
+        ticketId: document.getElementById("trackId").value.trim(),
+        email: document.getElementById("trackEmail").value.trim()
+      })
+    });
+
+    const data = await response.json();
+
+    if (!data.success) {
+      throw new Error(data.message || "Ticket not found");
+    }
+
+    const ticket = data.ticket;
+    const date = new Date(ticket.createdAt);
+
+    result.style.color = "#087443";
+    result.replaceChildren();
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Ticket Found! 🎉";
+
+    const details = document.createElement("p");
+    details.textContent =
+      "Ticket ID: " + ticket.ticketId +
+      " | Subject: " + ticket.subject +
+      " | Status: " + ticket.status +
+      " | Created: " + date.toLocaleString();
+
+    const update = document.createElement("p");
+    update.textContent =
+      "Support Update: " + (ticket.customerUpdate || "No update yet.");
+
+    result.append(heading, details, update);
+
+  } catch (error) {
+    result.style.color = "#b42318";
+    result.textContent = error.message;
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Track Ticket →";
+  }
+});
+
 </script>
 
 </body>
