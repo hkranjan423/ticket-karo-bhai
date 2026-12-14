@@ -1,1 +1,143 @@
 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ticket Karo Bhai! | IT Helpdesk</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#fffaf2;color:#172033}
+header{padding:20px 8%;background:#172033;color:white;display:flex;justify-content:space-between;align-items:center}
+header a{color:white;text-decoration:none;margin-left:18px}
+.logo{font-size:22px;font-weight:bold}
+.logo span{color:#ff7043}
+.hero{padding:85px 8%;background:#fff0d6}
+.hero h1{font-size:55px;line-height:1.1;margin:10px 0}
+.hero h1 span{color:#ff7043}
+.hero p{font-size:18px;color:#555;max-width:550px}
+.btn{display:inline-block;background:#172033;color:white;padding:14px 22px;border:0;border-radius:9px;text-decoration:none;cursor:pointer;font-weight:bold}
+section{padding:55px 8%}
+h2{font-size:32px}
+.services{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px}
+.card,.panel{background:white;padding:23px;border-radius:14px;border:1px solid #eee;box-shadow:0 5px 20px #00000008}
+.card h3{margin-bottom:8px}
+.card p{color:#666}
+form{max-width:650px}
+label{display:block;font-weight:bold;margin:15px 0 6px}
+input,select,textarea{width:100%;padding:13px;border:1px solid #ccc;border-radius:8px;font:inherit}
+textarea{height:120px}
+.note{background:#fff0d6;padding:14px;border-radius:8px;font-size:13px;margin:18px 0}
+#result{margin-top:18px;color:#087443;font-weight:bold}
+.sla{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.sla div{padding:18px;background:white;border-radius:12px;border:1px solid #eee}
+footer{background:#172033;color:white;padding:30px 8%;text-align:center}
+@media(max-width:600px){header{padding:18px 5%;flex-wrap:wrap;gap:12px}.hero{padding:55px 6%}.hero h1{font-size:42px}section{padding:40px 6%}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🎫 Ticket <span>Karo Bhai!</span></div>
+  <nav>
+    <a href="#services">Services</a>
+    <a href="#raise">Raise Ticket</a>
+  </nav>
+</header>
+
+<div class="hero">
+  <h1>Problem Hai?<br><span>Ticket Banao, Bhai!</span> 😎</h1>
+  <p>Your friendly neighbourhood IT helpdesk. Account issues, laptop problems, email drama or resume rescue — we're here to help.</p>
+  <a class="btn" href="#raise">Raise a Ticket →</a>
+  <p>₹0 consultation fee · Payment accepted in samosa, chaat & pani puri.</p>
+</div>
+
+<section id="services">
+  <h2>What can we help with?</h2>
+  <div class="services">
+    <div class="card"><h3>🔐 Account & Security</h3><p>Account recovery guidance and security checks.</p></div>
+    <div class="card"><h3>📧 Email & OTP</h3><p>Email access and OTP troubleshooting.</p></div>
+    <div class="card"><h3>💻 Laptop & Windows</h3><p>Software, updates and computer problems.</p></div>
+    <div class="card"><h3>📄 Resume Rescue</h3><p>Resume review and LinkedIn profile help.</p></div>
+    <div class="card"><h3>📱 Mobile & Apps</h3><p>App issues and device troubleshooting.</p></div>
+    <div class="card"><h3>🧩 Other IT Drama</h3><p>Any other technical problem? Tell us.</p></div>
+  </div>
+</section>
+
+<section id="raise">
+  <h2>🎟️ Raise a Support Ticket</h2>
+  <p>Explain your problem. "Bhai kuch nahi chal raha" is not enough! 😂</p>
+  <div class="panel">
+    <form id="ticketForm">
+      <label>Your Name *</label>
+      <input id="name" required maxlength="80" placeholder="Your name">
+
+      <label>Email Address *</label>
+      <input id="email" type="email" required maxlength="120" placeholder="you@example.com">
+
+      <label>Issue Category *</label>
+      <select id="category" required>
+        <option value="">Select category</option>
+        <option>Account & Security</option>
+        <option>Email & OTP</option>
+        <option>Laptop & Windows</option>
+        <option>Resume & LinkedIn</option>
+        <option>Mobile & Apps</option>
+        <option>Other IT Drama</option>
+      </select>
+
+      <label>Priority</label>
+      <select id="priority">
+        <option>P3 - Normal</option>
+        <option>P2 - Important</option>
+        <option>P1 - Urgent</option>
+        <option>P4 - Low</option>
+      </select>
+
+      <label>Subject *</label>
+      <input id="subject" required maxlength="120" placeholder="Short issue title">
+
+      <label>Describe your issue *</label>
+      <textarea id="details" required maxlength="2000" placeholder="Explain what happened and what you tried..."></textarea>
+
+      <div class="note">
+        🔒 Security first: Never share passwords, OTPs, recovery codes, card details or private documents.
+      </div>
+
+      <button class="btn" type="submit">Submit Ticket →</button>
+      <div id="result" role="status"></div>
+    </form>
+    <p style="font-size:12px;color:#777">Demo only: this form does not save or send tickets yet. Database integration is coming next.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Our Not-So-Serious SLA 😂</h2>
+  <div class="sla">
+    <div><b>P1 🔥</b><p>Urgent · ASAP*</p></div>
+    <div><b>P2 ⚡</b><p>Important · 4 working hours*</p></div>
+    <div><b>P3 ☕</b><p>Normal · 2 business days*</p></div>
+    <div><b>P4 🐢</b><p>Low · When free*</p></div>
+  </div>
+  <p style="font-size:12px;color:#777">*Unofficial targets, not guaranteed response times.</p>
+</section>
+
+<footer>
+  <h3>🎫 Ticket Karo Bhai!</h3>
+  <p>No Ticket. No Support.</p>
+  <p>Made with chai, patience & samosas. © 2026</p>
+</footer>
+
+<script>
+document.getElementById("ticketForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  if(!this.reportValidity()) return;
+  const id="TKB-DEMO-"+Math.floor(100000+Math.random()*900000);
+  document.getElementById("result").textContent=
+    "Demo Ticket ID: "+id+" — Form is not saved yet. Backend coming soon!";
+});
+</script>
+
+</body>
+</html>
