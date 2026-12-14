@@ -1,0 +1,290 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Dashboard | Ticket Karo Bhai</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fffaf2;color:#172033;font-family:Arial,sans-serif}
+header{background:#172033;color:white;padding:22px 7%;display:flex;justify-content:space-between;align-items:center}
+header h2{margin:0}
+main{max-width:1100px;margin:35px auto;padding:0 18px}
+.panel{background:white;padding:24px;border:1px solid #eee;border-radius:14px;margin-bottom:22px}
+input,select,textarea{width:100%;padding:12px;margin:8px 0 15px;border:1px solid #ccc;border-radius:8px;font:inherit}
+textarea{min-height:85px}
+button{background:#172033;color:white;border:0;padding:12px 18px;border-radius:8px;cursor:pointer;font-weight:bold}
+button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{background:#ff7043}
+.hidden{display:none}
+.ticket{border:1px solid #eee;border-radius:10px;padding:18px;margin:14px 0}
+.ticket h3{margin:5px 0}
+.muted{color:#666;font-size:13px}
+.status{font-weight:bold;color:#087443}
+#message{margin:12px 0;font-weight:bold}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}header{padding:18px;gap:10px;flex-wrap:wrap}}
+</style>
+</head>
+<body>
+
+<header>
+  <h2>🎫 Ticket Karo Bhai! Admin</h2>
+  <button id="logout" class="secondary hidden">Logout</button>
+</header>
+
+<main>
+  <section id="loginPanel" class="panel">
+    <h2>Admin Login 🔐</h2>
+    <p>Authorized personnel only.</p>
+    <form id="loginForm">
+      <label>Admin Password</label>
+      <input id="password" type="password" required autocomplete="current-password">
+      <button type="submit">Login →</button>
+    </form>
+    <div id="loginMessage"></div>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <div class="panel">
+      <h2>Dashboard Overview</h2>
+      <div class="grid">
+        <div><h3 id="total">0</h3><p>Total Tickets</p></div>
+        <div><h3 id="open">0</h3><p>Open Tickets</p></div>
+        <div><h3 id="progress">0</h3><p>In Progress</p></div>
+        <div><h3 id="resolved">0</h3><p>Resolved / Closed</p></div>
+      </div>
+      <button id="refresh">Refresh Tickets ↻</button>
+      <div id="dashboardMessage"></div>
+    </div>
+
+    <div class="panel">
+      <h2>All Tickets</h2>
+      <div id="tickets">Loading tickets...</div>
+    </div>
+
+    <div id="editPanel" class="panel hidden">
+      <h2>Update Ticket</h2>
+      <form id="updateForm">
+        <label>Ticket ID</label>
+        <input id="editId" readonly>
+
+        <label>Ticket Status</label>
+        <select id="editStatus">
+          <option>Open</option>
+          <option>In Progress</option>
+          <option>Resolved</option>
+          <option>Closed</option>
+        </select>
+
+        <label>Customer Update (visible to customer)</label>
+        <textarea id="customerUpdate" maxlength="1000"
+          placeholder="Your issue is being investigated..."></textarea>
+
+        <label>Internal Admin Notes (private)</label>
+        <textarea id="adminNotes" maxlength="1000"
+          placeholder="Internal observations..."></textarea>
+
+        <button type="submit">Save Changes</button>
+        <button type="button" id="cancel" class="secondary">Cancel</button>
+      </form>
+      <div id="updateMessage"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbzJBBJJE7LFSA72L2gt4zLunJtrhW65Wvvb2Xsig-o-omSkLQJSVFzvRGkYRPVxw41Upg/exec";
+
+let adminToken = sessionStorage.getItem("tkb_admin_token") || "";
+let currentTickets = [];
+
+async function api(data) {
+  const response = await fetch(API_URL, {
+    method: "POST",
+    headers: {"Content-Type":"text/plain;charset=utf-8"},
+    body: JSON.stringify(data)
+  });
+  return await response.json();
+}
+
+function showDashboard() {
+  document.getElementById("loginPanel").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+  document.getElementById("logout").classList.remove("hidden");
+}
+
+function showLogin() {
+  adminToken = "";
+  sessionStorage.removeItem("tkb_admin_token");
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("loginPanel").classList.remove("hidden");
+  document.getElementById("logout").classList.add("hidden");
+}
+
+document.getElementById("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const message = document.getElementById("loginMessage");
+  const password = document.getElementById("password").value;
+
+  message.textContent = "Authenticating...";
+
+  try {
+    const result = await api({
+      action: "adminLogin",
+      password: password
+    });
+
+    if (!result.success) throw new Error(result.message);
+
+    adminToken = result.token;
+    sessionStorage.setItem("tkb_admin_token", adminToken);
+    document.getElementById("password").value = "";
+
+    showDashboard();
+    await loadTickets();
+
+  } catch (error) {
+    message.textContent = error.message || "Login failed.";
+  }
+});
+
+async function loadTickets() {
+  const message = document.getElementById("dashboardMessage");
+  const container = document.getElementById("tickets");
+
+  message.textContent = "Loading...";
+  container.textContent = "Loading tickets...";
+
+  try {
+    const result = await api({
+      action: "adminList",
+      token: adminToken
+    });
+
+    if (!result.success) {
+      if ((result.message || "").includes("Session expired")) {
+        showLogin();
+      }
+      throw new Error(result.message);
+    }
+
+    currentTickets = result.tickets || [];
+
+    document.getElementById("total").textContent = currentTickets.length;
+    document.getElementById("open").textContent =
+      currentTickets.filter(t => t.status === "Open").length;
+    document.getElementById("progress").textContent =
+      currentTickets.filter(t => t.status === "In Progress").length;
+    document.getElementById("resolved").textContent =
+      currentTickets.filter(t => ["Resolved","Closed"].includes(t.status)).length;
+
+    container.replaceChildren();
+
+    if (!currentTickets.length) {
+      container.textContent = "No tickets found.";
+    }
+
+    currentTickets.forEach(ticket => {
+      const card = document.createElement("div");
+      card.className = "ticket";
+
+      const heading = document.createElement("h3");
+      heading.textContent = ticket.ticketId + " — " + ticket.subject;
+
+      const details = document.createElement("p");
+      details.className = "muted";
+      details.textContent =
+        ticket.name + " | " + ticket.email + " | " +
+        ticket.category + " | " + ticket.priority;
+
+      const status = document.createElement("p");
+      status.className = "status";
+      status.textContent = "Status: " + ticket.status;
+
+      const description = document.createElement("p");
+      description.textContent = ticket.description;
+
+      const edit = document.createElement("button");
+      edit.textContent = "Manage Ticket";
+      edit.addEventListener("click", () => editTicket(ticket.ticketId));
+
+      card.append(heading, details, status, description, edit);
+      container.append(card);
+    });
+
+    message.textContent = "Tickets loaded successfully.";
+
+  } catch (error) {
+    message.textContent = error.message || "Could not load tickets.";
+    container.textContent = "Unable to load tickets.";
+  }
+}
+
+function editTicket(id) {
+  const ticket = currentTickets.find(t => t.ticketId === id);
+  if (!ticket) return;
+
+  document.getElementById("editId").value = ticket.ticketId;
+  document.getElementById("editStatus").value = ticket.status;
+  document.getElementById("customerUpdate").value = ticket.customerUpdate;
+  document.getElementById("adminNotes").value = ticket.adminNotes;
+
+  document.getElementById("editPanel").classList.remove("hidden");
+  document.getElementById("updateMessage").textContent = "";
+  document.getElementById("editPanel").scrollIntoView({behavior:"smooth"});
+}
+
+document.getElementById("updateForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const message = document.getElementById("updateMessage");
+  const button = e.target.querySelector('button[type="submit"]');
+
+  button.disabled = true;
+  message.textContent = "Saving changes...";
+
+  try {
+    const result = await api({
+      action: "adminUpdate",
+      token: adminToken,
+      ticketId: document.getElementById("editId").value,
+      status: document.getElementById("editStatus").value,
+      customerUpdate: document.getElementById("customerUpdate").value,
+      adminNotes: document.getElementById("adminNotes").value
+    });
+
+    if (!result.success) {
+      if ((result.message || "").includes("Session expired")) {
+        showLogin();
+      }
+      throw new Error(result.message);
+    }
+
+    message.textContent = "Ticket updated successfully! ✅";
+    await loadTickets();
+
+  } catch (error) {
+    message.textContent = error.message || "Update failed.";
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById("refresh").addEventListener("click", loadTickets);
+
+document.getElementById("cancel").addEventListener("click", () => {
+  document.getElementById("editPanel").classList.add("hidden");
+});
+
+document.getElementById("logout").addEventListener("click", showLogin);
+
+if (adminToken) {
+  showDashboard();
+  loadTickets();
+}
+</script>
+</body>
+</html>
